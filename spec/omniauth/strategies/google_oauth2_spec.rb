@@ -1125,7 +1125,11 @@ describe OmniAuth::Strategies::GoogleOauth2 do
     end
 
     it 'discards an id_token signed with the public key as an HMAC secret' do
-      forged = JWT.encode(claims.merge('email' => 'victim@example.com'), key.public_key.to_pem, 'HS256', { kid: 'test-key' })
+      # Built by hand because jwt 3.4 refuses to sign HS256 with a public key,
+      # and this test needs exactly that token to reach the decode path.
+      b64 = ->(data) { [data].pack('m0').tr('+/', '-_').delete('=') }
+      signing_input = [{ alg: 'HS256', typ: 'JWT', kid: 'test-key' }, claims.merge('email' => 'victim@example.com')].map { |part| b64.call(part.to_json) }.join('.')
+      forged = "#{signing_input}.#{b64.call(OpenSSL::HMAC.digest('SHA256', key.public_key.to_pem, signing_input))}"
       expect(build_token(forged)['id_token']).to be_nil
     end
 
