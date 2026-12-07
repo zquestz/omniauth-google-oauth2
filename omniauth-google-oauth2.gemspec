@@ -15,7 +15,7 @@ Gem::Specification.new do |gem|
   gem.email         = ['quest@mac.com']
   gem.homepage      = 'https://github.com/zquestz/omniauth-google-oauth2'
 
-  gem.files         = `git ls-files`.split("\n")
+  gem.files         = `git ls-files -- lib CHANGELOG.md README.md`.split("\n")
   gem.require_paths = ['lib']
 
   gem.required_ruby_version = '>= 2.5'
