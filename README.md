@@ -388,6 +388,47 @@ Just set the `full_host` in OmniAuth based on the Rails.env.
 OmniAuth.config.full_host = Rails.env.production? ? 'https://domain.com' : 'http://localhost:3000'
 ```
 
+## Testing without a Google Cloud OAuth app
+
+To test sign-in locally or in CI without registering a Google Cloud OAuth app (or hitting Google's bot checks), point the strategy at a mock OAuth provider.
+
+This gem hardcodes Google's `USER_INFO_URL` (used by `raw_info`), `token_info`, and the `ALLOWED_ISSUERS` for ID tokens. To use a mock, subclass the strategy and override the two methods that call Google:
+
+```ruby
+# config/initializers/omniauth.rb
+if ENV["RAILS_ENV"] != "production"
+  class MockGoogleOauth2 < OmniAuth::Strategies::GoogleOauth2
+    option :name, "google_oauth2"
+
+    def raw_info
+      @raw_info ||= access_token.get("#{options.client_options[:site]}/v1/userinfo").parsed
+    end
+
+    def token_info(_access_token)
+      {}
+    end
+  end
+end
+
+Rails.application.config.middleware.use OmniAuth::Builder do
+  if ENV["RAILS_ENV"] != "production"
+    provider MockGoogleOauth2, "mockatoo", "mockatoo-secret",
+      skip_jwt: true,
+      client_options: {
+        site: "https://app.mockatoo.globalunderdog.com/google",
+        authorize_url: "https://app.mockatoo.globalunderdog.com/google/o/oauth2/v2/auth",
+        token_url: "https://app.mockatoo.globalunderdog.com/google/token"
+      }
+  else
+    provider :google_oauth2, ENV["GOOGLE_CLIENT_ID"], ENV["GOOGLE_CLIENT_SECRET"]
+  end
+end
+```
+
+`skip_jwt: true` skips ID token verification, which would otherwise fail against the mock. The mock client id and secret are `"mockatoo"` and `"mockatoo-secret"`. In production, `:google_oauth2` is used unchanged.
+
+For a full working app and a walkthrough, see the [Rails + OmniAuth example](https://github.com/mockatoo/examples/tree/main/omniauth-rails) and the [Rails guide](https://mockatoo.globalunderdog.com/docs/rails). The [examples repo](https://github.com/mockatoo/examples) has 19 example apps with sign-in tests.
+
 ## License
 
 Copyright (c) 2018-2026 by Josh Ellithorpe
