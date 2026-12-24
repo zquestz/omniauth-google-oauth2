@@ -33,10 +33,9 @@ Here's an example for adding the middleware to a Rails app in `config/initialize
 Rails.application.config.middleware.use OmniAuth::Builder do
   provider :google_oauth2, ENV['GOOGLE_CLIENT_ID'], ENV['GOOGLE_CLIENT_SECRET']
 end
-OmniAuth.config.allowed_request_methods = %i[get]
 ```
 
-You can now access the OmniAuth Google OAuth2 URL: `/auth/google_oauth2`
+Start sign-in by POSTing to `/auth/google_oauth2` with your app's CSRF token, for example `button_to "Sign in with Google", "/auth/google_oauth2", data: { turbo: false }` in Rails.
 
 For more examples please check out `examples/omni_auth.rb`
 
